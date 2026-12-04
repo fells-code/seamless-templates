@@ -44,8 +44,8 @@ const DISCRETE_DB_VARS: &[&str] = &["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"];
 // in place of the credentials, which only the dashboard can show.
 const CREDENTIAL_PLACEHOLDERS: &[&str] = &["USER", "PASSWORD"];
 
-// The values .env.example ships with. They are public, so an API started with one
-// outside development signs cookies anyone can forge.
+// The values .env.example ships with. They are public, so the adapter refuses
+// them in every environment; naming them here lists them with any other problem.
 const EXAMPLE_SECRETS: &[(&str, &str)] = &[
     (
         "COOKIE_SIGNING_KEY",
@@ -82,16 +82,9 @@ impl Config {
         };
         let development = get("APP_ENV").as_deref() == Some("development");
         for (name, example) in EXAMPLE_SECRETS {
-            if get(name).as_deref() != Some(*example) {
-                continue;
-            }
-            if development {
-                tracing::warn!(
-                    "{name} is the example value from .env.example. That is fine for local development; replace it before deploying."
-                );
-            } else {
+            if get(name).as_deref() == Some(*example) {
                 problems.push(format!(
-                    "{name} is still the example value from .env.example, which is public. Generate one with `openssl rand -base64 48`."
+                    "{name} is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with `openssl rand -base64 48`."
                 ));
             }
         }
@@ -314,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn the_example_secrets_are_refused_outside_development() {
+    fn the_example_secrets_are_refused() {
         let mut values = complete();
         values.insert(
             "COOKIE_SIGNING_KEY",
@@ -335,14 +328,18 @@ mod tests {
     }
 
     #[test]
-    fn the_example_secrets_are_allowed_in_development() {
+    fn the_example_secrets_are_refused_in_development_too() {
         let mut values = complete();
         values.insert("APP_ENV", "development");
         values.insert(
             "COOKIE_SIGNING_KEY",
             "dev-only-cookie-signing-key-replace-me",
         );
-        assert!(Config::load(env(&values)).unwrap().development);
+        let err = Config::load(env(&values)).unwrap_err();
+        assert!(
+            err.contains("COOKIE_SIGNING_KEY is still the example value"),
+            "{err}"
+        );
     }
 
     #[test]

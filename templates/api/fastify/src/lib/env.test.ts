@@ -114,7 +114,7 @@ describe("assertEnvironment", () => {
     expect(() => assertEnvironment()).toThrow(/not a valid connection string/);
   });
 
-  it("refuses the example secrets from .env.example in production", () => {
+  it("refuses the example secrets from .env.example", () => {
     setValidEnvironment();
     process.env.NODE_ENV = "production";
     process.env.COOKIE_SIGNING_KEY = "dev-only-cookie-signing-key-replace-me";
@@ -125,12 +125,14 @@ describe("assertEnvironment", () => {
     );
   });
 
-  it("allows the example secrets in development", () => {
+  it("refuses the example secrets in development too, as the adapter does", () => {
     setValidEnvironment();
     process.env.NODE_ENV = "development";
     process.env.COOKIE_SIGNING_KEY = "dev-only-cookie-signing-key-replace-me";
 
-    expect(() => assertEnvironment()).not.toThrow();
+    expect(() => assertEnvironment()).toThrow(
+      /COOKIE_SIGNING_KEY is still the example value/,
+    );
   });
 
   it("treats whitespace as unset", () => {

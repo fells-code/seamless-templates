@@ -103,7 +103,7 @@ func TestDatabaseURL(t *testing.T) {
 	}
 }
 
-func TestTheExampleSecretsAreRefusedOutsideDevelopment(t *testing.T) {
+func TestTheExampleSecretsAreRefused(t *testing.T) {
 	values := complete()
 	values["COOKIE_SIGNING_KEY"] = "dev-only-cookie-signing-key-replace-me"
 	values["SEAMLESS_SERVICE_TOKEN"] = "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV"
@@ -118,15 +118,12 @@ func TestTheExampleSecretsAreRefusedOutsideDevelopment(t *testing.T) {
 	}
 }
 
-func TestTheExampleSecretsAreAllowedInDevelopment(t *testing.T) {
+func TestTheExampleSecretsAreRefusedInDevelopmentToo(t *testing.T) {
 	values := complete()
 	values["APP_ENV"] = "development"
 	values["COOKIE_SIGNING_KEY"] = "dev-only-cookie-signing-key-replace-me"
-	cfg, err := Load(env(values))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !cfg.Development {
-		t.Fatal("development not set")
+	_, err := Load(env(values))
+	if err == nil || !strings.Contains(err.Error(), "COOKIE_SIGNING_KEY is still the example value") {
+		t.Fatalf("got %v, want the example secret refused", err)
 	}
 }

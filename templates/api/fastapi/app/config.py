@@ -31,8 +31,8 @@ DISCRETE_DB_VARS = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"]
 # `seamless init` writes a managed DATABASE_URL with these literal placeholders in
 # place of the credentials, which only the dashboard can show.
 CREDENTIAL_PLACEHOLDERS = {"USER", "PASSWORD"}
-# The values .env.example ships with. They are public, so an API started with one
-# outside development signs cookies anyone can forge.
+# The values .env.example ships with. They are public, so the adapter refuses
+# them in every environment; naming them here lists them with any other problem.
 EXAMPLE_SECRETS = {
     "COOKIE_SIGNING_KEY": "dev-only-cookie-signing-key-replace-me",
     "SEAMLESS_SERVICE_TOKEN": "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV",
@@ -83,17 +83,10 @@ def load(env: Mapping[str, str] | None = None) -> Config:
         problems.append("PORT is not a port number.")
     development = get("APP_ENV") == "development"
     for name, example in EXAMPLE_SECRETS.items():
-        if get(name) != example:
-            continue
-        if development:
-            log.warning(
-                "%s is the example value from .env.example. That is fine for local "
-                "development; replace it before deploying.",
-                name,
-            )
-        else:
+        if get(name) == example:
             problems.append(
-                f"{name} is still the example value from .env.example, which is public. "
+                f"{name} is still the example value from .env.example, which is public, "
+                "so the Seamless adapter refuses it in every environment. "
                 "Generate one with `openssl rand -base64 48`."
             )
 

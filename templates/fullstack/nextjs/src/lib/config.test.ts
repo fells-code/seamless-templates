@@ -28,7 +28,7 @@ describe("readAuthConfig", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("refuses the example secrets from .env.example in production", () => {
+  it("refuses the example secrets from .env.example", () => {
     const result = readAuthConfig({
       ...COMPLETE,
       NODE_ENV: "production",
@@ -47,14 +47,14 @@ describe("readAuthConfig", () => {
     }
   });
 
-  it("allows the example secrets in development", () => {
+  it("refuses the example secrets in development too, as the adapter does", () => {
     const result = readAuthConfig({
       ...COMPLETE,
       NODE_ENV: "development",
       COOKIE_SIGNING_KEY: "dev-only-cookie-signing-key-replace-me",
     });
 
-    expect(result.ok).toBe(true);
+    expect(result.ok).toBe(false);
   });
 
   it("builds the handler and session options from one environment", () => {
