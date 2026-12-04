@@ -64,6 +64,12 @@ characters, so replace both before the first start:
 | `DB_SSL_REJECT_UNAUTHORIZED`                              | Set to `false` only for a certificate that does not chain to a public CA                                                                              |
 | `DB_LOGGING`                                              | Set to `true` to log SQL in development                                                                                                               |
 
+The adapter's auth cookies default to `SameSite=Lax`, which is enough for a web app on another port
+or subdomain of the same site as this API once its origin is in `UI_ORIGINS`. A web app on another
+site (a different registrable domain, for example `app.example.com` calling `api.example.net`) also
+needs `cookieSameSite: "none"` in `seamlessAuthOptions` in [src/index.ts](src/index.ts), with secure
+cookies left on, or the browser leaves the session cookie off its requests.
+
 `assertEnvironment` in [src/lib/env.ts](src/lib/env.ts) runs before the server is built. The auth
 options are read once at startup, so a missing value used to surface as a 500 on the first
 authenticated request instead of as a failure to boot. It lists every problem in one message,

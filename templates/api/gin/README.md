@@ -73,6 +73,13 @@ characters, so replace both before the first start:
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Postgres connection, used when `DATABASE_URL` is empty                                                                                                |
 | `DB_SSL_REJECT_UNAUTHORIZED`                              | Set to `false` only for a certificate that does not chain to a public CA                                                                              |
 
+The adapter's auth cookies default to `SameSite=Lax`, which is enough for a web app on another port
+or subdomain of the same site as this API once its origin is in `UI_ORIGINS`. A web app on another
+site (a different registrable domain, for example `app.example.com` calling `api.example.net`) also
+needs `CookieSameSite: http.SameSiteNoneMode` in the adapter options in
+[internal/server/server.go](internal/server/server.go), with secure cookies left on, or the browser
+leaves the session cookie off its requests.
+
 A `DATABASE_URL` with `sslmode=require` (what a managed Seamless database asks for) connects over
 TLS with the certificate verified (`verify-full`). `DB_SSL_REJECT_UNAUTHORIZED=false` keeps TLS but
 drops the verification.

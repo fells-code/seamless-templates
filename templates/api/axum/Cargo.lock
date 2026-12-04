@@ -1509,9 +1509,9 @@ dependencies = [
 
 [[package]]
 name = "seamless-auth"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f763a6fab2c37686a4104b68d69cca596bce1672514da3a025081ff342a2f03"
+checksum = "50d7abc00df5ec3054689049638745e520f5a8d61941e3568119636df9ba4bae"
 dependencies = [
  "axum",
  "base64 0.22.1",

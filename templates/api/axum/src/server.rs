@@ -28,9 +28,10 @@ pub fn adapter(cfg: &Config) -> Result<Adapter, BuildError> {
         .jwks_kid(&cfg.jwks_kid)
         .session_cookie_names(format!("{prefix}access"), format!("{prefix}refresh"))
         .flow_cookie_names(format!("{prefix}ephemeral"), format!("{prefix}ephemeral"))
-        // Without a list the adapter lets a same-site or fetch-metadata-less
-        // request through with any Origin. Passing UI_ORIGINS, even empty, makes
-        // it refuse one from an origin CORS would not admit either.
+        // Without a list the adapter only admits a state-changing request whose
+        // Origin is on this API's own host, which refuses the web app on its own
+        // port. Passing UI_ORIGINS, even empty, replaces that with the origins
+        // CORS admits.
         .allowed_origins(cfg.ui_origins.iter().cloned());
     if let Some(issuer) = &cfg.auth_server_issuer {
         builder = builder.auth_server_issuer(issuer);
