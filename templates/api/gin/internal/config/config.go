@@ -43,8 +43,8 @@ var discreteDBVars = []string{"DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"}
 // in place of the credentials, which only the dashboard can show.
 var credentialPlaceholders = map[string]bool{"USER": true, "PASSWORD": true}
 
-// The values .env.example ships with. They are public, so an API started with one
-// outside development signs cookies anyone can forge.
+// The values .env.example ships with. They are public, so the adapter refuses
+// them in every environment; naming them here lists them with any other problem.
 var exampleSecrets = []struct{ name, value string }{
 	{"COOKIE_SIGNING_KEY", "dev-only-cookie-signing-key-replace-me"},
 	{"SEAMLESS_SERVICE_TOKEN", "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV"},
@@ -68,13 +68,8 @@ func Load(getenv func(string) string) (*Config, error) {
 
 	development := strings.TrimSpace(getenv("APP_ENV")) == "development"
 	for _, example := range exampleSecrets {
-		if strings.TrimSpace(getenv(example.name)) != example.value {
-			continue
-		}
-		if development {
-			slog.Warn(example.name + " is the example value from .env.example. That is fine for local development; replace it before deploying.")
-		} else {
-			problems = append(problems, example.name+" is still the example value from .env.example, which is public. Generate one with `openssl rand -base64 48`.")
+		if strings.TrimSpace(getenv(example.name)) == example.value {
+			problems = append(problems, example.name+" is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with `openssl rand -base64 48`.")
 		}
 	}
 

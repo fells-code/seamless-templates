@@ -26,8 +26,8 @@ export interface AuthConfig {
 export type AuthConfigResult =
   { ok: true; config: AuthConfig } | { ok: false; problems: string[] };
 
-// The values .env.example ships with. They are public, so an application started with
-// one in production signs cookies anyone can forge.
+// The values .env.example ships with. They are public, so the adapter refuses them
+// in every environment; naming them here lists them with any other problem.
 const EXAMPLE_SECRETS: Record<string, string> = {
   COOKIE_SIGNING_KEY: "dev-only-cookie-signing-key-replace-me",
   SEAMLESS_SERVICE_TOKEN: "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV",
@@ -90,13 +90,11 @@ export function readAuthConfig(env: Env = process.env): AuthConfigResult {
     );
   }
 
-  if (env.NODE_ENV === "production") {
-    for (const [name, example] of Object.entries(EXAMPLE_SECRETS)) {
-      if (env[name]?.trim() === example) {
-        problems.push(
-          `${name} is still the example value from .env.example, which is public. Generate one with \`openssl rand -base64 48\`.`,
-        );
-      }
+  for (const [name, example] of Object.entries(EXAMPLE_SECRETS)) {
+    if (env[name]?.trim() === example) {
+      problems.push(
+        `${name} is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with \`openssl rand -base64 48\`.`,
+      );
     }
   }
 

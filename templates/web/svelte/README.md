@@ -37,6 +37,21 @@ auth request to its own origin.
 When you scaffold with `seamless init` against a managed instance, the CLI fills `VITE_API_URL` with
 your project's API URL (`{{apiUrl}}` in [template.json](template.json)).
 
+## Where the session lives
+
+[src/lib/auth.ts](src/lib/auth.ts) creates one session at module level with `createSeamlessAuth`,
+and every page reads it through `getSeamlessAuth()`. That is safe only because this app never
+renders on a server: [src/routes/+layout.ts](src/routes/+layout.ts) sets `ssr = false`, so the
+module runs in each visitor's browser and holds that visitor's session alone.
+
+Do not keep a module-level session if you turn `ssr` on. On a server a module is shared by every
+request it handles, so one visitor's session state could render into another visitor's page.
+Under server rendering, create the session per request instead (in the root `+layout.svelte`,
+handed down with `setSeamlessAuth`, never in a module shared between requests) and pass
+`initialSession` from your server adapter, as the "Server rendering" section of the
+[`@seamless-auth/svelte` README](https://github.com/fells-code/seamless-auth-js/tree/main/packages/svelte#server-rendering)
+describes. Never forward the browser's cookies to the adapter's `/auth/users/me` from the server.
+
 ## Permissions
 
 The beta page calls `GET /reports` and lists the reports (`src/routes/(app)/beta/+page.svelte`, with

@@ -36,8 +36,8 @@ const REQUIRED: RequiredVar[] = [
 
 const DISCRETE_DB_VARS = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"];
 
-// The values .env.example ships with. They are public, so an API started with one
-// outside development signs cookies anyone can forge.
+// The values .env.example ships with. They are public, so the adapter refuses
+// them in every environment; naming them here lists them with any other problem.
 const EXAMPLE_SECRETS: Record<string, string> = {
   COOKIE_SIGNING_KEY: "dev-only-cookie-signing-key-replace-me",
   SEAMLESS_SERVICE_TOKEN: "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV",
@@ -129,15 +129,9 @@ export function assertEnvironment(): void {
   }
 
   for (const name of exampleSecretsInUse()) {
-    if (process.env.NODE_ENV === "production") {
-      problems.push(
-        `${name} is still the example value from .env.example, which is public. Generate one with \`openssl rand -base64 48\`.`,
-      );
-    } else {
-      logger.warn(
-        `${name} is the example value from .env.example. That is fine for local development; replace it before deploying.`,
-      );
-    }
+    problems.push(
+      `${name} is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with \`openssl rand -base64 48\`.`,
+    );
   }
 
   if (isBlank(process.env.UI_ORIGINS)) {

@@ -46,6 +46,17 @@ The committed contract lives in [.env.example](.env.example). Copy it before run
 cp .env.example .env
 ```
 
+The two secrets in `.env.example`, `COOKIE_SIGNING_KEY` and `SEAMLESS_SERVICE_TOKEN`, are published
+placeholders. The Seamless adapter refuses to start on either one, and on any value shorter than 32
+characters, so replace both before the first start:
+
+- `COOKIE_SIGNING_KEY`: generate a fresh value with `openssl rand -base64 48` (64 characters).
+- `SEAMLESS_SERVICE_TOKEN`: the service token from the portal, or, for a local auth server, the same
+  value that server holds as `API_SERVICE_TOKEN`. When you run that server yourself, generate one
+  with the same command and set it on both sides.
+
+`seamless init` writes both values for you; this only applies when you copy `.env.example` by hand.
+
 | Variable                                                  | Purpose                                                                                                                                               |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `APP_ENV`                                                 | `development` logs OTP codes and magic links to this API's console instead of sending them; set to `production` before deploying                      |
@@ -80,6 +91,7 @@ With Docker:
 
 ```bash
 cp .env.example .env
+# Replace COOKIE_SIGNING_KEY and SEAMLESS_SERVICE_TOKEN first (see Environment variables)
 docker compose up --build
 ```
 
@@ -90,6 +102,7 @@ On the host, against the `seamless init` Docker stack:
 
 ```bash
 cp .env.example .env
+# Replace COOKIE_SIGNING_KEY and SEAMLESS_SERVICE_TOKEN first (see Environment variables)
 # The stack's auth server is reached at localhost:5312 but signs as http://auth:5312
 echo "AUTH_SERVER_ISSUER=http://auth:5312" >> .env
 uv run uvicorn app.main:build --factory --reload --port 3000

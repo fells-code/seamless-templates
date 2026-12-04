@@ -95,7 +95,7 @@ def test_database_urls(url: str, reject: str, want: str | None, problem: str | N
         assert found is None and got == want
 
 
-def test_the_example_secrets_are_refused_outside_development() -> None:
+def test_the_example_secrets_are_refused() -> None:
     env = {
         **complete(),
         "COOKIE_SIGNING_KEY": "dev-only-cookie-signing-key-replace-me",
@@ -108,10 +108,12 @@ def test_the_example_secrets_are_refused_outside_development() -> None:
     assert "SEAMLESS_SERVICE_TOKEN is still the example value" in str(err.value)
 
 
-def test_the_example_secrets_are_allowed_in_development() -> None:
+def test_the_example_secrets_are_refused_in_development_too() -> None:
     env = {
         **complete(),
         "APP_ENV": "development",
         "COOKIE_SIGNING_KEY": "dev-only-cookie-signing-key-replace-me",
     }
-    assert config.load(env).development
+    with pytest.raises(config.ConfigError) as err:
+        config.load(env)
+    assert "COOKIE_SIGNING_KEY is still the example value" in str(err.value)

@@ -58,6 +58,17 @@ The committed contract lives in [.env.example](.env.example). Copy it before run
 cp .env.example .env
 ```
 
+The two secrets in `.env.example`, `COOKIE_SIGNING_KEY` and `SEAMLESS_SERVICE_TOKEN`, are published
+placeholders. The Seamless adapter refuses to start on either one, and on any value shorter than 32
+characters, so replace both before the first start:
+
+- `COOKIE_SIGNING_KEY`: generate a fresh value with `openssl rand -base64 48` (64 characters).
+- `SEAMLESS_SERVICE_TOKEN`: the service token from the portal, or, for a local auth server, the same
+  value that server holds as `API_SERVICE_TOKEN`. When you run that server yourself, generate one
+  with the same command and set it on both sides.
+
+`seamless init` writes both values for you; this only applies when you copy `.env.example` by hand.
+
 | Variable                                                  | Purpose                                                                                                                                               |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                                                | `development` enables the dev messaging handlers that log OTP and magic-link tokens locally; set to `production` before deploying                     |
@@ -83,14 +94,14 @@ writes, and warns when `UI_ORIGINS` is empty because CORS will then reject every
 browser request.
 
 The two secrets are checked separately, by the adapter, which refuses to start on anything shorter
-than 32 characters. The values in `.env.example` are long enough to boot and nothing more: replace
-them before the API talks to a real auth server.
+than 32 characters or on the placeholder values `.env.example` ships with (see above).
 
 ### Local path
 
-`.env.example` ships with localhost defaults, so `cp .env.example .env` is enough to run against a
-local Seamless Auth server and a local Postgres. Set `SEAMLESS_SERVICE_TOKEN` to your auth
-server's `API_SERVICE_TOKEN` before calling protected routes.
+`.env.example` ships with localhost defaults for a local Seamless Auth server and a local Postgres.
+After `cp .env.example .env`, replace the two placeholder secrets as described above: a generated
+`COOKIE_SIGNING_KEY`, and a `SEAMLESS_SERVICE_TOKEN` equal to your auth server's
+`API_SERVICE_TOKEN`. The API does not start until both are set.
 
 ### Managed path (CLI-filled)
 
@@ -117,6 +128,7 @@ creating the database if it does not exist yet:
 ```bash
 npm install
 cp .env.example .env
+# Replace COOKIE_SIGNING_KEY and SEAMLESS_SERVICE_TOKEN first (see Environment variables)
 npm run dev
 ```
 
@@ -137,6 +149,7 @@ The [docker-compose.yml](docker-compose.yml) brings up Postgres and the API toge
 
 ```bash
 cp .env.example .env
+# Replace COOKIE_SIGNING_KEY and SEAMLESS_SERVICE_TOKEN first (see Environment variables)
 npm run docker:up      # docker compose up --build
 ```
 

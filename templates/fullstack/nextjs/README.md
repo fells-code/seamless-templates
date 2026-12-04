@@ -9,9 +9,18 @@ server: the application is the backend.
 
 ```bash
 cp .env.example .env
+# Replace COOKIE_SIGNING_KEY and SEAMLESS_SERVICE_TOKEN first (see below)
 npm install
 npm run dev
 ```
+
+The two secrets in `.env.example`, `COOKIE_SIGNING_KEY` and `SEAMLESS_SERVICE_TOKEN`, are published
+placeholders. `@seamless-auth/nextjs` refuses either one, and any value shorter than 32 characters,
+so `/auth` fails on every request until you replace both. Generate `COOKIE_SIGNING_KEY` with
+`openssl rand -base64 48` (64 characters), and set `SEAMLESS_SERVICE_TOKEN` to the service token from
+the portal or, for a local auth server, to the same value that server holds as `API_SERVICE_TOKEN`
+(generate one the same way and set it on both sides when you run that server yourself).
+`seamless init` writes both values for you; this only applies when you copy `.env.example` by hand.
 
 Open http://localhost:5173. Port 5173 is the origin the local Seamless Auth
 stack allows for passkeys, so keep it unless you also change the auth server's
