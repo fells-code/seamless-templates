@@ -117,9 +117,9 @@ const seamlessAuthOptions: SeamlessAuthServerOptions = {
   audience: authServerAudience(),
   jwksKid: process.env.JWKS_KID!,
   cookieDomain,
-  // Without a list the adapter lets a same-site or fetch-metadata-less request
-  // through with any Origin. Passing UI_ORIGINS, even empty, makes it refuse
-  // one from an origin CORS would not admit either.
+  // Without a list the adapter only admits a state-changing request whose Origin
+  // is on this API's own host, which refuses the web app on its own port.
+  // Passing UI_ORIGINS, even empty, replaces that with the origins CORS admits.
   allowedOrigins,
   ...cookieNames,
   messaging: devMessaging,
