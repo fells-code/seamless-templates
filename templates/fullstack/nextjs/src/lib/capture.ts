@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
 import type { SeamlessAuthMessagingOptions } from "@seamless-auth/nextjs";
 
 /*
@@ -7,14 +9,40 @@ import type { SeamlessAuthMessagingOptions } from "@seamless-auth/nextjs";
  * /api/verify-capture/<recipient>.
  *
  * It is on only when SEAMLESS_VERIFY_CAPTURE is "true", which nothing but the
- * conformance stack sets. Anyone who can reach that route can read sign-in codes,
- * so never set it on a deployment.
+ * conformance stack sets, and the route answers only a request that carries
+ * `Authorization: Bearer <SEAMLESS_VERIFY_CAPTURE_TOKEN>`. That is a token of its
+ * own rather than SEAMLESS_SERVICE_TOKEN, so the adapter's signing secret never
+ * travels in a request header. Whoever holds it can read sign-in codes, so never
+ * set the flag on a deployment.
  */
 
-export function captureEnabled(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
+type Env = Record<string, string | undefined>;
+
+export function captureEnabled(env: Env = process.env): boolean {
   return env.SEAMLESS_VERIFY_CAPTURE === "true";
+}
+
+// Short enough to guess is the same as no token at all.
+const MIN_CAPTURE_TOKEN_LENGTH = 32;
+
+function digest(value: string): Buffer {
+  return createHash("sha256").update(value).digest();
+}
+
+// Compared as SHA-256 digests so both buffers have the same length, which
+// timingSafeEqual requires, and the comparison time says nothing about the token.
+export function captureReadAuthorized(
+  request: Request,
+  env: Env = process.env,
+): boolean {
+  const captureToken = env.SEAMLESS_VERIFY_CAPTURE_TOKEN?.trim() ?? "";
+  if (captureToken.length < MIN_CAPTURE_TOKEN_LENGTH) return false;
+
+  const header = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match) return false;
+
+  return timingSafeEqual(digest(match[1].trim()), digest(captureToken));
 }
 
 export interface CapturedMessage {

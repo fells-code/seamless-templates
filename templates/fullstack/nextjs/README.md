@@ -57,8 +57,11 @@ console).
 `SEAMLESS_VERIFY_CAPTURE` is for the Seamless conformance suite
 (`seamless verify`) only. Set to `true`, it holds one-time codes and magic
 links in memory instead of sending them and serves them from
-`/api/verify-capture/<recipient>` (`src/lib/capture.ts`). Anyone who can reach
-that route can sign in as anyone, so never set it outside that suite.
+`/api/verify-capture/<recipient>` (`src/lib/capture.ts`) to a request that
+sends `Authorization: Bearer <SEAMLESS_VERIFY_CAPTURE_TOKEN>` (at least 32
+characters, and never the service token). Any other request, including one with
+a missing or wrong token, gets a 404. Whoever holds that token can sign in as
+anyone, so never set either variable outside that suite.
 
 A missing or invalid value renders a page listing every problem, instead of
 failing on the first request.
