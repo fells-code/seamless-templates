@@ -1,22 +1,21 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  OAUTH_PROVIDER_STORAGE_KEY,
+  SeamlessAuthError,
+} from "@seamless-auth/client";
 
 import OAuthCallback from "./OAuthCallback";
-import { OAUTH_PROVIDER_STORAGE_KEY } from "./Login";
 
-// The SDK talks to the auth server, and the router owns navigation. Both are
-// stubbed so these cases exercise only what this page decides: which message a
-// failed callback shows, and where a successful one goes.
+// The auth server call and the router's navigation are stubbed. The SDK's
+// `completeOAuthCallback` runs for real, so these cases cover what this page
+// shows and where it sends the user for each answer the server can give.
 const finishOAuthLogin = vi.fn();
 const navigate = vi.fn();
 
 vi.mock("@seamless-auth/react", () => ({
   useAuth: () => ({ finishOAuthLogin }),
-  getOAuthErrorCode: (error: unknown) =>
-    typeof error === "object" && error !== null && "code" in error
-      ? (error as { code: string }).code
-      : null,
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
@@ -24,17 +23,30 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
+let currentSearch = "";
+
+function SearchProbe() {
+  currentSearch = useLocation().search;
+  return null;
+}
+
 function renderCallback(search: string) {
   return render(
     <MemoryRouter initialEntries={[`/oauth/callback${search}`]}>
       <OAuthCallback />
+      <SearchProbe />
     </MemoryRouter>,
   );
+}
+
+function oauthError(code: string) {
+  return new SeamlessAuthError("OAuth login failed", 400, { code });
 }
 
 beforeEach(() => {
   finishOAuthLogin.mockReset();
   navigate.mockReset();
+  currentSearch = "";
   sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, "github");
 });
 
@@ -44,7 +56,7 @@ afterEach(() => {
 
 describe("OAuthCallback", () => {
   it("finishes the login and sends the user into the app", async () => {
-    finishOAuthLogin.mockResolvedValue({});
+    finishOAuthLogin.mockResolvedValue({ data: { message: "Success" } });
 
     renderCallback("?code=abc&state=xyz");
 
@@ -53,25 +65,68 @@ describe("OAuthCallback", () => {
       code: "abc",
       state: "xyz",
     });
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/", { replace: true }),
+    );
     expect(sessionStorage.getItem(OAUTH_PROVIDER_STORAGE_KEY)).toBeNull();
   });
 
-  it("sends the user to add a passkey when the server asks for it", async () => {
+  it("removes the code and state from the address", async () => {
+    finishOAuthLogin.mockResolvedValue({ data: { message: "Success" } });
+
+    renderCallback("?code=abc&state=xyz");
+
+    await vi.waitFor(() => expect(currentSearch).toBe(""));
+  });
+
+  it("follows the in-app destination the server returns", async () => {
     finishOAuthLogin.mockResolvedValue({
-      data: { message: "Success", nextStep: "enroll_passkey" },
+      data: { message: "Success", returnTo: "/session?tab=devices" },
     });
 
     renderCallback("?code=abc&state=xyz");
 
     await vi.waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith("/enroll-passkey"),
+      expect(navigate).toHaveBeenCalledWith("/session?tab=devices", {
+        replace: true,
+      }),
+    );
+  });
+
+  it("ignores a destination on another origin", async () => {
+    finishOAuthLogin.mockResolvedValue({
+      data: { message: "Success", returnTo: "https://evil.example/steal" },
+    });
+
+    renderCallback("?code=abc&state=xyz");
+
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/", { replace: true }),
+    );
+  });
+
+  it("sends the user to add a passkey when the server asks for it", async () => {
+    finishOAuthLogin.mockResolvedValue({
+      data: {
+        message: "Success",
+        nextStep: "enroll_passkey",
+        returnTo: "/session",
+      },
+    });
+
+    renderCallback("?code=abc&state=xyz");
+
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/enroll-passkey", {
+        replace: true,
+        state: { returnTo: "/session" },
+      }),
     );
   });
 
   it("explains a provider that shared no email address", async () => {
     finishOAuthLogin.mockResolvedValue({
-      error: { code: "oauth_missing_email" },
+      error: oauthError("oauth_missing_email"),
     });
 
     renderCallback("?code=abc&state=xyz");
@@ -79,11 +134,13 @@ describe("OAuthCallback", () => {
     expect(
       await screen.findByText(/did not share an email address/),
     ).toBeInTheDocument();
+    expect(screen.getByText("Sign-in failed")).toBeInTheDocument();
+    expect(screen.getByText("Back to login")).toBeInTheDocument();
   });
 
   it("tells a member of an organization that retired the provider to sign in another way", async () => {
     finishOAuthLogin.mockResolvedValue({
-      error: { code: "oauth_provider_retired" },
+      error: oauthError("oauth_provider_retired"),
     });
 
     renderCallback("?code=abc&state=xyz");
@@ -95,7 +152,7 @@ describe("OAuthCallback", () => {
 
   it("keeps the generic message for an error code it does not recognize", async () => {
     finishOAuthLogin.mockResolvedValue({
-      error: { code: "oauth_from_a_newer_api" },
+      error: oauthError("oauth_from_a_newer_api"),
     });
 
     renderCallback("?code=abc&state=xyz");
