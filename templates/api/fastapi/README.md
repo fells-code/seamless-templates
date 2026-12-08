@@ -57,23 +57,23 @@ characters, so replace both before the first start:
 
 `seamless init` writes both values for you; this only applies when you copy `.env.example` by hand.
 
-| Variable                                                  | Purpose                                                                                                                                               |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_ENV`                                                 | `development` logs OTP codes and magic links to this API's console instead of sending them; set to `production` before deploying                      |
-| `LOG_LEVEL`                                               | `DEBUG`, `INFO`, `WARNING` or `ERROR`, `INFO` by default                                                                                              |
-| `PORT`                                                    | Port to listen on, 3000 by default                                                                                                                    |
-| `AUTH_SERVER_URL`                                         | URL of your Seamless Auth server                                                                                                                      |
-| `AUTH_SERVER_ISSUER`                                      | Optional. The issuer the auth server signs with, when it differs from `AUTH_SERVER_URL` (see Running locally)                                         |
-| `SERVE_ADMIN_CONSOLE`                                     | `true` to serve the admin dashboard from this API at `/console`; `false` when it is hosted elsewhere                                                  |
-| `UI_ORIGINS`                                              | Comma-separated web origins allowed by CORS, also passed to the adapter as `allowedOrigins` so other origins cannot sign in or change state           |
-| `COOKIE_DOMAIN`                                           | Optional cookie domain for production, for example `.example.com`                                                                                     |
-| `AUTH_COOKIE_PREFIX`                                      | Prefix for this application's auth cookie names, so several Seamless apps can run on one host without signing each other out. Defaults to `seamless-` |
-| `COOKIE_SIGNING_KEY`                                      | Secret used to sign API-generated cookies (32 characters or more)                                                                                     |
-| `SEAMLESS_SERVICE_TOKEN`                                  | Service token shared with Seamless Auth (32 characters or more)                                                                                       |
-| `JWKS_KID`                                                | `kid` header on the service tokens the adapter signs with `SEAMLESS_SERVICE_TOKEN`; not the auth server's signing key id                              |
-| `DATABASE_URL`                                            | Full Postgres connection string. Wins over the `DB_*` values when set                                                                                 |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Postgres connection, used when `DATABASE_URL` is empty                                                                                                |
-| `DB_SSL_REJECT_UNAUTHORIZED`                              | Set to `false` only for a certificate that does not chain to a public CA                                                                              |
+| Variable                                                  | Purpose                                                                                                                                                     |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                 | `development` logs OTP codes and magic links to this API's console instead of sending them; set to `production` before deploying                            |
+| `LOG_LEVEL`                                               | `DEBUG`, `INFO`, `WARNING` or `ERROR`, `INFO` by default                                                                                                    |
+| `PORT`                                                    | Port to listen on, 3000 by default                                                                                                                          |
+| `AUTH_SERVER_URL`                                         | URL of your Seamless Auth server                                                                                                                            |
+| `AUTH_SERVER_ISSUER`                                      | Optional. The issuer the auth server signs with, when it differs from `AUTH_SERVER_URL` (see Running locally)                                               |
+| `SERVE_ADMIN_CONSOLE`                                     | `true` to serve the admin dashboard from this API at `/console`; `false` when it is hosted elsewhere                                                        |
+| `UI_ORIGINS`                                              | Comma-separated web origins allowed by CORS, also passed to the adapter as `allowedOrigins` so other origins cannot sign in or change state. `*` is refused |
+| `COOKIE_DOMAIN`                                           | Optional cookie domain for production, for example `.example.com`                                                                                           |
+| `AUTH_COOKIE_PREFIX`                                      | Prefix for this application's auth cookie names, so several Seamless apps can run on one host without signing each other out. Defaults to `seamless-`       |
+| `COOKIE_SIGNING_KEY`                                      | Secret used to sign API-generated cookies (32 characters or more)                                                                                           |
+| `SEAMLESS_SERVICE_TOKEN`                                  | Service token shared with Seamless Auth (32 characters or more)                                                                                             |
+| `JWKS_KID`                                                | `kid` header on the service tokens the adapter signs with `SEAMLESS_SERVICE_TOKEN`; not the auth server's signing key id                                    |
+| `DATABASE_URL`                                            | Full Postgres connection string. Wins over the `DB_*` values when set                                                                                       |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Postgres connection, used when `DATABASE_URL` is empty                                                                                                      |
+| `DB_SSL_REJECT_UNAUTHORIZED`                              | Set to `false` only for a certificate that does not chain to a public CA                                                                                    |
 
 The adapter's auth cookies default to `SameSite=Lax`, which is enough for a web app on another port
 or subdomain of the same site as this API once its origin is in `UI_ORIGINS`. A web app on another

@@ -44,6 +44,10 @@ const DISCRETE_DB_VARS: &[&str] = &["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER"];
 // in place of the credentials, which only the dashboard can show.
 const CREDENTIAL_PLACEHOLDERS: &[&str] = &["USER", "PASSWORD"];
 
+// The database password .env.example and the local Docker stack share. It is
+// public too, so it only passes in development.
+const EXAMPLE_DB_PASSWORD: &str = "mypassword";
+
 // The values .env.example ships with. They are public, so the adapter refuses
 // them in every environment; naming them here lists them with any other problem.
 const EXAMPLE_SECRETS: &[(&str, &str)] = &[
@@ -87,6 +91,24 @@ impl Config {
                     "{name} is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with `openssl rand -base64 48`."
                 ));
             }
+        }
+        // The url crate returns the password still percent-encoded, while the
+        // driver decodes it, so compare the decoded form.
+        let example_db_password = database_url
+            .as_deref()
+            .and_then(|url| Url::parse(url).ok())
+            .and_then(|url| {
+                url.password().map(|p| {
+                    percent_encoding::percent_decode_str(p)
+                        .decode_utf8_lossy()
+                        .into_owned()
+                })
+            })
+            .is_some_and(|password| password == EXAMPLE_DB_PASSWORD);
+        if !development && example_db_password {
+            problems.push(format!(
+                "The database password is still \"{EXAMPLE_DB_PASSWORD}\", the example from .env.example, which is public. It is accepted only with APP_ENV=development. Set DB_PASSWORD (or the password in DATABASE_URL) to a generated one, for example with `openssl rand -base64 32`."
+            ));
         }
         let port = match get("PORT").map(|p| p.parse::<u16>()) {
             None => 3000,
@@ -324,6 +346,23 @@ mod tests {
             "SEAMLESS_SERVICE_TOKEN is still the example value",
         ] {
             assert!(err.contains(want), "missing {want:?} in {err}");
+        }
+    }
+
+    #[test]
+    fn the_example_database_password_is_refused_outside_development() {
+        let mut discrete = complete();
+        discrete.insert("DB_PASSWORD", "mypassword");
+        let mut in_url = complete();
+        in_url.insert("DATABASE_URL", "postgres://myuser:mypassword@db:5432/app");
+        let mut encoded = complete();
+        encoded.insert("DATABASE_URL", "postgres://myuser:%6Dypassword@db:5432/app");
+
+        for mut values in [discrete, in_url, encoded] {
+            let err = Config::load(env(&values)).unwrap_err();
+            assert!(err.contains("database password"), "{err}");
+            values.insert("APP_ENV", "development");
+            assert!(Config::load(env(&values)).is_ok());
         }
     }
 

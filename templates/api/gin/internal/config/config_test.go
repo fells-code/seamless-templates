@@ -127,3 +127,20 @@ func TestTheExampleSecretsAreRefusedInDevelopmentToo(t *testing.T) {
 		t.Fatalf("got %v, want the example secret refused", err)
 	}
 }
+
+func TestTheExampleDatabasePasswordIsRefusedOutsideDevelopment(t *testing.T) {
+	discrete := complete()
+	discrete["DB_PASSWORD"] = "mypassword"
+	inURL := complete()
+	inURL["DATABASE_URL"] = "postgres://myuser:mypassword@db:5432/app"
+
+	for name, values := range map[string]map[string]string{"DB_PASSWORD": discrete, "DATABASE_URL": inURL} {
+		if _, err := Load(env(values)); err == nil || !strings.Contains(err.Error(), "database password") {
+			t.Fatalf("%s: want the example password refused, got %v", name, err)
+		}
+		values["APP_ENV"] = "development"
+		if _, err := Load(env(values)); err != nil {
+			t.Fatalf("%s: want it accepted in development, got %v", name, err)
+		}
+	}
+}

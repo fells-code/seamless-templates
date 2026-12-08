@@ -49,6 +49,23 @@ function exampleSecretsInUse(): string[] {
     .map(([name]) => name);
 }
 
+// The database password .env.example and the local Docker stack share. It is
+// public too, so it only passes in development.
+const EXAMPLE_DB_PASSWORD = "mypassword";
+
+function databasePassword(): string | undefined {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) {
+    return process.env.DB_PASSWORD;
+  }
+
+  try {
+    return decodeURIComponent(new URL(url).password);
+  } catch {
+    return undefined;
+  }
+}
+
 // `seamless init` writes a managed DATABASE_URL with these literal placeholders
 // in place of the credentials, which only the dashboard can show.
 const CREDENTIAL_PLACEHOLDERS = ["USER", "PASSWORD"];
@@ -131,6 +148,15 @@ export function assertEnvironment(): void {
   for (const name of exampleSecretsInUse()) {
     problems.push(
       `${name} is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with \`openssl rand -base64 48\`.`,
+    );
+  }
+
+  if (
+    process.env.NODE_ENV !== "development" &&
+    databasePassword() === EXAMPLE_DB_PASSWORD
+  ) {
+    problems.push(
+      `The database password is still "${EXAMPLE_DB_PASSWORD}", the example from .env.example, which is public. It is accepted only with NODE_ENV=development. Set DB_PASSWORD (or the password in DATABASE_URL) to a generated one, for example with \`openssl rand -base64 32\`.`,
     );
   }
 

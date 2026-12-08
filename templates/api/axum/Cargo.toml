@@ -24,6 +24,7 @@ dotenvy = "0.15"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 url = "2"
+percent-encoding = "2"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
