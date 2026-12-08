@@ -1,6 +1,7 @@
 import { useAuth, useAuthClient } from "@seamless-auth/react-native";
 import React, { useEffect, useRef, useState } from "react";
 
+import { userFacingError } from "@/auth/errors";
 import { Body, Button, ErrorNote, Screen, Title } from "@/ui";
 
 const POLL_MS = 5_000;
@@ -9,8 +10,7 @@ const POLL_FOR_MS = 10 * 60_000;
 /**
  * The link can be opened on any device. This screen polls until the auth API
  * reports it was, then the session arrives and the layouts redirect. No deep
- * link handling is needed for that; a universal link into the app is an
- * optional shortcut on top.
+ * link handling is needed for that.
  */
 export default function MagicLinkSent() {
   const { refreshSession } = useAuth();
@@ -50,7 +50,9 @@ export default function MagicLinkSent() {
   const resend = async () => {
     const { error } = await client.requestMagicLink();
     if (error) {
-      setError(error.message);
+      setError(
+        userFacingError("We could not send a new link. Try again.", error),
+      );
       return;
     }
     startedAt.current = Date.now();

@@ -22,13 +22,17 @@ extending this app is to keep using it, not to rebuild it.
   `createSecureStoreTokenStorage` (expo-secure-store) and `createWebBrowserOAuthRedirect`. Keep it
   at module scope: a new object per render signs the user out.
 - `app/index.tsx`, `app/(app)/_layout.tsx` and `app/(auth)/_layout.tsx`: redirect on
-  `useAuth()`'s `loading` and `isAuthenticated`.
+  `useAuth()`'s `loading` and `isAuthenticated`. `app/(app)/_layout.tsx` shows only a spinner while
+  `loading`, so no protected screen renders before the session is known.
 - `app/(auth)/`: sign-in, sign-up, verify-code, magic-link-sent and register-passkey screens,
   built on `useAuth()` (`login`, `handlePasskeyLogin`, `registerPasskey`, `refreshSession`) and
   `useAuthClient()`.
 - `app/(app)/index.tsx`: the signed-in screen. Reads `user`, `credentials`, `logout` and
   `hasScopedRole` from `useAuth()`, and calls the API with `useAuthorizedFetch()`.
-- `src/lib/config.ts`: `API_URL` from `EXPO_PUBLIC_API_URL`.
+- `src/lib/config.ts`: `API_URL` from `EXPO_PUBLIC_API_URL`, checked by `resolveApiUrl`; when it
+  fails, `API_URL_ERROR` says why and the root layout shows it instead of the app.
+- `src/auth/errors.ts`: `userFacingError`, which the auth screens use so a failed request shows a
+  fixed message rather than the server's error text.
 
 ## Rules
 
@@ -65,9 +69,11 @@ API v0.23 or later (unreleased). Granting one takes the admin console's Roles pa
 
 - `EXPO_PUBLIC_API_URL` in `.env` (see `.env.example`): the companion API origin, inlined at build
   time. On an Android emulator use `http://10.0.2.2:3000`; on a device, the machine's LAN address
-  or a tunnel.
-- Passkeys need an associated domain (`associatedDomains` in `app.json`, and the files from
-  `tools/associations/generate.mjs`); see the README. Email codes and magic links work without one.
+  or a tunnel. It must be `https`, except for `localhost`, loopback, `10.0.2.2` and private LAN
+  addresses, which may use `http`. Do not widen that list.
+- Passkeys need an associated domain (`webcredentials:` in `associatedDomains` in `app.json`, and
+  the files from `tools/associations/generate.mjs`); see the README. Email codes and magic links
+  work without one. The app claims no universal or app links; add one only with a route it opens.
 
 ## Run, test, verify
 

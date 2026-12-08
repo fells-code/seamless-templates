@@ -7,6 +7,7 @@ import {
 import { Link, useRouter } from "expo-router";
 import React, { useState } from "react";
 
+import { userFacingError } from "@/auth/errors";
 import { isEmailLike } from "@/auth/identifier";
 import { Body, Button, ErrorNote, Field, Screen, Title } from "@/ui";
 
@@ -43,7 +44,9 @@ export default function SignIn() {
     const { data, error } = await login(identifier.trim(), passkeySupported);
     if (error) {
       setBusy(false);
-      setError(error.message);
+      setError(
+        userFacingError("We could not start sign in. Try again.", error),
+      );
       return;
     }
 
@@ -64,7 +67,7 @@ export default function SignIn() {
     const { error } = await client.requestLoginEmailOtp();
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(userFacingError("We could not send a code. Try again.", error));
       return;
     }
     router.push({ pathname: "/(auth)/verify-code", params: { flow: "login" } });
@@ -75,7 +78,9 @@ export default function SignIn() {
     const { error } = await client.requestMagicLink();
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(
+        userFacingError("We could not send a sign-in link. Try again.", error),
+      );
       return;
     }
     router.push("/(auth)/magic-link-sent");

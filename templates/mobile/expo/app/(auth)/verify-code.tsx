@@ -2,6 +2,7 @@ import { useAuth, useAuthClient } from "@seamless-auth/react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 
+import { userFacingError } from "@/auth/errors";
 import { isCompleteCode, normalizeCode } from "@/auth/identifier";
 import { Body, Button, ErrorNote, Field, Screen, Title } from "@/ui";
 
@@ -39,7 +40,12 @@ export default function VerifyCode() {
 
     if (error) {
       setBusy(false);
-      setError(error.message);
+      setError(
+        userFacingError(
+          "That code did not work. Check it, or send a new one.",
+          error,
+        ),
+      );
       return;
     }
 
@@ -58,7 +64,11 @@ export default function VerifyCode() {
       ? await client.requestEmailOtp()
       : await client.requestLoginEmailOtp();
     setBusy(false);
-    setError(error ? error.message : "");
+    setError(
+      error
+        ? userFacingError("We could not send a new code. Try again.", error)
+        : "",
+    );
   };
 
   return (

@@ -10,30 +10,13 @@
     "ios": {
       "bundleIdentifier": "com.example.seamlessauth",
       "supportsTablet": true,
-      "associatedDomains": [
-        "webcredentials:example.com",
-        "applinks:example.com"
-      ]
+      "associatedDomains": ["webcredentials:example.com"]
     },
     "android": {
       "package": "com.example.seamlessauth",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff"
-      },
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            {
-              "scheme": "https",
-              "host": "example.com",
-              "pathPrefix": "/verify-magiclink"
-            }
-          ],
-          "category": ["BROWSABLE", "DEFAULT"]
-        }
-      ]
+      }
     },
     "plugins": ["expo-router", "expo-secure-store", "expo-web-browser"],
     "experiments": {

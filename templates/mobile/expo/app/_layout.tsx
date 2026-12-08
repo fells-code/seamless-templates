@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import React from "react";
 
 import { authPorts } from "@/auth/ports";
-import { API_URL, MISSING_API_URL_MESSAGE } from "@/lib/config";
+import { API_URL, API_URL_ERROR } from "@/lib/config";
 import { Body, Screen, Title } from "@/ui";
 
 export default function RootLayout() {
@@ -12,7 +12,7 @@ export default function RootLayout() {
     return (
       <Screen>
         <Title>Configuration needed</Title>
-        <Body>{MISSING_API_URL_MESSAGE}</Body>
+        <Body>{API_URL_ERROR}</Body>
       </Screen>
     );
   }
