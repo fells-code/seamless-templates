@@ -1494,6 +1494,7 @@ dependencies = [
  "chrono",
  "dotenvy",
  "http-body-util",
+ "percent-encoding",
  "reqwest",
  "seamless-auth",
  "serde",

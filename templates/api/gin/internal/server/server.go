@@ -60,7 +60,13 @@ func NewAdapter(cfg *config.Config) (*seamlessauth.Adapter, error) {
 // New builds the router.
 func New(cfg *config.Config, auth *seamlessauth.Adapter, pool *pgxpool.Pool) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery())
+	// gin.Recovery dumps the request on a panic, path and cookies included, and
+	// the adapter serves magic links as /auth/magic-link/verify/<token>. This logs
+	// the route pattern instead.
+	r.Use(gin.CustomRecoveryWithWriter(io.Discard, func(c *gin.Context, err any) {
+		slog.Error("panic", "method", c.Request.Method, "route", c.FullPath(), "error", err)
+		c.AbortWithStatus(http.StatusInternalServerError)
+	}))
 	// /console and /console/ are both served, so neither redirects to the other.
 	r.RedirectTrailingSlash = false
 
