@@ -1,13 +1,59 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { captureEnabled, captureMessaging, readCaptured } from "./capture";
+import {
+  captureEnabled,
+  captureMessaging,
+  captureReadAuthorized,
+  readCaptured,
+} from "./capture";
 
 describe("captureEnabled", () => {
   it("is off unless SEAMLESS_VERIFY_CAPTURE is exactly true", () => {
     expect(captureEnabled({})).toBe(false);
     expect(captureEnabled({ SEAMLESS_VERIFY_CAPTURE: "1" })).toBe(false);
     expect(captureEnabled({ SEAMLESS_VERIFY_CAPTURE: "true" })).toBe(true);
+  });
+});
+
+describe("captureReadAuthorized", () => {
+  const withAuth = (authorization?: string) =>
+    new Request("http://localhost/", {
+      headers: authorization ? { authorization } : {},
+    });
+  const token = "capture-token-capture-token-0123";
+  const env = { SEAMLESS_VERIFY_CAPTURE_TOKEN: ` ${token}\n` };
+
+  it("accepts only the trimmed capture token as a bearer token", () => {
+    expect(captureReadAuthorized(withAuth(`Bearer ${token}`), env)).toBe(true);
+    expect(captureReadAuthorized(withAuth(`bearer ${token}`), env)).toBe(true);
+    expect(captureReadAuthorized(withAuth(), env)).toBe(false);
+    expect(captureReadAuthorized(withAuth("Bearer capture-token"), env)).toBe(
+      false,
+    );
+    expect(captureReadAuthorized(withAuth(token), env)).toBe(false);
+  });
+
+  it("refuses every request when the capture token is blank or short", () => {
+    expect(captureReadAuthorized(withAuth("Bearer x"), {})).toBe(false);
+    expect(
+      captureReadAuthorized(withAuth("Bearer  "), {
+        SEAMLESS_VERIFY_CAPTURE_TOKEN: "  ",
+      }),
+    ).toBe(false);
+    expect(
+      captureReadAuthorized(withAuth("Bearer short"), {
+        SEAMLESS_VERIFY_CAPTURE_TOKEN: "short",
+      }),
+    ).toBe(false);
+  });
+
+  it("does not accept the service token in its place", () => {
+    expect(
+      captureReadAuthorized(withAuth(`Bearer ${token}`), {
+        SEAMLESS_SERVICE_TOKEN: token,
+      }),
+    ).toBe(false);
   });
 });
 

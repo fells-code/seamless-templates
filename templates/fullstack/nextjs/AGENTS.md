@@ -99,7 +99,8 @@ reading claims yourself.
 All configuration is environment variables; see `.env.example`: `AUTH_SERVER_URL`,
 `AUTH_SERVER_ISSUER`, `SEAMLESS_SERVICE_TOKEN`, `JWKS_KID`, `COOKIE_SIGNING_KEY`, `SERVE_ADMIN_CONSOLE`, `UI_ORIGINS`,
 `COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX`. `SEAMLESS_VERIFY_CAPTURE` exists only for the CLI's
-conformance suite; never set it on a deployment. Never commit `.env` or hardcode these values.
+conformance suite, whose read-back route (`src/app/api/verify-capture`) also requires
+`Authorization: Bearer <SEAMLESS_VERIFY_CAPTURE_TOKEN>`; never set either on a deployment. Never commit `.env` or hardcode these values.
 
 ## Run, test, verify
 
