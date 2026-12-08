@@ -17,6 +17,6 @@ concurrency:
 
 jobs:
   verify:
-    uses: fells-code/seamless-cli/.github/workflows/verify-conformance.yml@ab96e737efd945dc2c28f1872885cca8c4cc7e90 # v0.30.3
+    uses: fells-code/seamless-cli/.github/workflows/verify-conformance.yml@f2e40933a1b5066a76919ba27668ca1853126792 # v0.30.6
     with:
       templates-ref: ${{ github.event.pull_request.head.sha }}
