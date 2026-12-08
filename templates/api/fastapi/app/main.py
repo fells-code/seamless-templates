@@ -188,6 +188,11 @@ def build() -> FastAPI:
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    # uvicorn's access log writes each request line with its full path, and the
+    # adapter serves magic links as /auth/magic-link/verify/<token>, so it would
+    # record live one-time tokens. Turned off here so every way of starting the
+    # app (Docker, uv run, a bare uvicorn) leaves it off.
+    logging.getLogger("uvicorn.access").disabled = True
     try:
         cfg = config.load()
     except config.ConfigError as err:

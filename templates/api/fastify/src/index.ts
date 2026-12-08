@@ -78,7 +78,14 @@ const corsDelegate: FastifyCorsOptionsDelegatePromise = async (req) => {
   return { origin: false, credentials: true };
 };
 
-const app = Fastify({ loggerInstance: rootLogger });
+// Fastify's per-request log lines carry the full URL, and the adapter serves
+// magic links as /auth/magic-link/verify/<token>, so they would write live
+// one-time tokens to the logs. Express, Gin, Axum and FastAPI log no requests
+// either; add your own logging hook if you need one, without the token.
+const app = Fastify({
+  loggerInstance: rootLogger,
+  disableRequestLogging: true,
+});
 
 app.get("/", async () => "Seamless API is running.");
 

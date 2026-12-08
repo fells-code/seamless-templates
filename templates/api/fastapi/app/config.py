@@ -6,7 +6,7 @@ import logging
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +37,10 @@ EXAMPLE_SECRETS = {
     "COOKIE_SIGNING_KEY": "dev-only-cookie-signing-key-replace-me",
     "SEAMLESS_SERVICE_TOKEN": "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV",
 }
+
+# The database password .env.example and the local Docker stack share. It is
+# public too, so it only passes in development.
+EXAMPLE_DB_PASSWORD = "mypassword"
 
 
 class ConfigError(Exception):
@@ -89,6 +93,22 @@ def load(env: Mapping[str, str] | None = None) -> Config:
                 "so the Seamless adapter refuses it in every environment. "
                 "Generate one with `openssl rand -base64 48`."
             )
+    if not development and database_url:
+        password = urlsplit(database_url).password
+        if password is not None and unquote(password) == EXAMPLE_DB_PASSWORD:
+            problems.append(
+                f'The database password is still "{EXAMPLE_DB_PASSWORD}", the example from '
+                ".env.example, which is public. It is accepted only with APP_ENV=development. "
+                "Set DB_PASSWORD (or the password in DATABASE_URL) to a generated one, for "
+                "example with `openssl rand -base64 32`."
+            )
+    origins = tuple(o.strip() for o in get("UI_ORIGINS").split(",") if o.strip())
+    if "*" in origins:
+        problems.append(
+            "UI_ORIGINS cannot be *. The auth routes answer with credentials, so a wildcard "
+            "would let any site make signed-in requests. List each web app origin, for "
+            "example http://localhost:5173."
+        )
 
     if problems:
         heading = (
@@ -102,7 +122,6 @@ def load(env: Mapping[str, str] | None = None) -> Config:
             "Copy .env.example to .env and fill these in, then start the API again.\n"
         )
 
-    origins = tuple(o.strip() for o in get("UI_ORIGINS").split(",") if o.strip())
     if not origins:
         log.warning(
             "UI_ORIGINS is empty, so CORS will reject every browser request from another "

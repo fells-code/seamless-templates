@@ -75,6 +75,33 @@ describe("assertEnvironment", () => {
     expect(() => assertEnvironment()).not.toThrow();
   });
 
+  it("refuses the example database password outside development", () => {
+    setValidEnvironment();
+    delete process.env.DATABASE_URL;
+    process.env.DB_HOST = "localhost";
+    process.env.DB_PORT = "5432";
+    process.env.DB_NAME = "app";
+    process.env.DB_USER = "myuser";
+    process.env.DB_PASSWORD = "mypassword";
+
+    process.env.NODE_ENV = "production";
+    expect(() => assertEnvironment()).toThrow(/database password/);
+
+    process.env.NODE_ENV = "development";
+    expect(() => assertEnvironment()).not.toThrow();
+  });
+
+  it("refuses the example database password inside DATABASE_URL outside development", () => {
+    setValidEnvironment();
+    process.env.DATABASE_URL = "postgres://myuser:mypassword@db:5432/app";
+
+    process.env.NODE_ENV = "production";
+    expect(() => assertEnvironment()).toThrow(/database password/);
+
+    process.env.NODE_ENV = "development";
+    expect(() => assertEnvironment()).not.toThrow();
+  });
+
   it("reports every missing value in one message", () => {
     expect(() => assertEnvironment()).toThrow(/5 environment problems/);
 

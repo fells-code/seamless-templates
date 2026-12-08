@@ -117,3 +117,22 @@ def test_the_example_secrets_are_refused_in_development_too() -> None:
     with pytest.raises(config.ConfigError) as err:
         config.load(env)
     assert "COOKIE_SIGNING_KEY is still the example value" in str(err.value)
+
+
+def test_the_example_database_password_is_refused_outside_development() -> None:
+    values = {**complete(), "DB_PASSWORD": "mypassword"}
+    with pytest.raises(config.ConfigError, match="database password"):
+        config.load(values)
+    assert config.load({**values, "APP_ENV": "development"}).development
+
+
+def test_the_example_database_password_in_database_url_is_refused_outside_development() -> None:
+    values = {**complete(), "DATABASE_URL": "postgres://myuser:mypassword@db:5432/app"}
+    with pytest.raises(config.ConfigError, match="database password"):
+        config.load(values)
+    assert config.load({**values, "APP_ENV": "development"}).development
+
+
+def test_a_wildcard_ui_origin_is_refused() -> None:
+    with pytest.raises(config.ConfigError, match=r"UI_ORIGINS cannot be \*"):
+        config.load({**complete(), "UI_ORIGINS": "http://localhost:5173, *"})

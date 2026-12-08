@@ -50,6 +50,10 @@ var exampleSecrets = []struct{ name, value string }{
 	{"SEAMLESS_SERVICE_TOKEN", "GRAB_FROM_SEAMLESS_AUTH_PORTAL_DEV"},
 }
 
+// The database password .env.example and the local Docker stack share. It is
+// public too, so it only passes in development.
+const exampleDBPassword = "mypassword"
+
 // Load reads the environment and refuses to start on any problem, naming every
 // one at once: a missing value would otherwise surface as a 500 on the first
 // authenticated request rather than as a failure to boot.
@@ -70,6 +74,14 @@ func Load(getenv func(string) string) (*Config, error) {
 	for _, example := range exampleSecrets {
 		if strings.TrimSpace(getenv(example.name)) == example.value {
 			problems = append(problems, example.name+" is still the example value from .env.example, which is public, so the Seamless adapter refuses it in every environment. Generate one with `openssl rand -base64 48`.")
+		}
+	}
+
+	if !development && databaseURL != "" {
+		if u, err := url.Parse(databaseURL); err == nil {
+			if password, _ := u.User.Password(); password == exampleDBPassword {
+				problems = append(problems, `The database password is still "`+exampleDBPassword+`", the example from .env.example, which is public. It is accepted only with APP_ENV=development. Set DB_PASSWORD (or the password in DATABASE_URL) to a generated one, for example with `+"`openssl rand -base64 32`.")
+			}
 		}
 	}
 
