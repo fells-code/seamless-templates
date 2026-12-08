@@ -24,9 +24,13 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
-function renderPage() {
+function renderPage(returnTo?: string) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter
+      initialEntries={[
+        { pathname: "/enroll-passkey", state: returnTo ? { returnTo } : null },
+      ]}
+    >
       <EnrollPasskey />
     </MemoryRouter>,
   );
@@ -84,6 +88,24 @@ describe("EnrollPasskey", () => {
       expect(navigate).toHaveBeenCalledWith("/", { replace: true }),
     );
     expect(registerPasskey).not.toHaveBeenCalled();
+  });
+
+  it("continues to the destination the sign-in was headed for", async () => {
+    renderPage("/session");
+    fireEvent.click(screen.getByText("Not now"));
+
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/session", { replace: true }),
+    );
+  });
+
+  it("does not continue to a destination outside the app", async () => {
+    renderPage("//evil.example");
+    fireEvent.click(screen.getByText("Not now"));
+
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/", { replace: true }),
+    );
   });
 
   it("does not offer enrollment on a browser without passkey support", () => {

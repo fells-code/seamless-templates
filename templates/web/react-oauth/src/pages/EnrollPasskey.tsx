@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   isUnauthenticated,
   useAuth,
   useAuthClient,
   usePasskeySupport,
 } from "@seamless-auth/react";
+import { safeReturnPath } from "@seamless-auth/client";
 import { AuthFrame, PrimaryButton } from "../components/kit";
 
 // The auth server sends a user here (through `nextStep: 'enroll_passkey'` on the
@@ -18,12 +19,13 @@ export default function EnrollPasskey() {
   const authClient = useAuthClient();
   const { passkeySupported, loading } = usePasskeySupport();
   const navigate = useNavigate();
+  const location = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const finish = async () => {
     await refreshSession();
-    navigate("/", { replace: true });
+    navigate(safeReturnPath(location.state?.returnTo), { replace: true });
   };
 
   const enroll = async () => {

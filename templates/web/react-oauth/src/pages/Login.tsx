@@ -2,14 +2,18 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@seamless-auth/react";
 import type { OAuthProvider } from "@seamless-auth/react";
+import { OAUTH_CALLBACK_PATH, startOAuthSignIn } from "@seamless-auth/client";
 import { AuthFrame, PrimaryButton } from "../components/kit";
 
-// The callback route reads this to know which provider to finish the login with.
-export const OAUTH_PROVIDER_STORAGE_KEY = "seamless:oauth:provider";
-
 export default function Login() {
-  const { isAuthenticated, loading, listOAuthProviders, startOAuthLogin } =
-    useAuth();
+  const {
+    isAuthenticated,
+    loading,
+    listOAuthProviders,
+    startOAuthLogin,
+    finishOAuthLogin,
+    ports,
+  } = useAuth();
   const [providers, setProviders] = useState<OAuthProvider[]>([]);
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [error, setError] = useState("");
@@ -42,23 +46,25 @@ export default function Login() {
     return <Navigate to="/" replace />;
   }
 
-  // Kick off the provider redirect. startOAuthLogin returns the IdP authorization
-  // URL; the provider sends the user back to /oauth/callback when they are done.
+  // startOAuthSignIn remembers the provider for the callback route, asks the
+  // auth server for the authorization URL, and navigates only if that URL is
+  // https (or http on localhost). The provider sends the user back to
+  // /oauth/callback when they are done.
   const handleSelect = async (providerId: string) => {
     setError("");
-    sessionStorage.setItem(OAUTH_PROVIDER_STORAGE_KEY, providerId);
 
-    const { data, error } = await startOAuthLogin({
-      providerId,
-      redirectUri: `${window.location.origin}/oauth/callback`,
-    });
+    const { error } = await startOAuthSignIn(
+      {
+        actions: { startOAuthLogin, finishOAuthLogin },
+        oauthRedirect: ports.oauthRedirect,
+      },
+      {
+        providerId,
+        redirectUri: `${window.location.origin}${OAUTH_CALLBACK_PATH}`,
+      },
+    );
 
-    if (error) {
-      setError("Could not start sign-in with this provider.");
-      return;
-    }
-
-    window.location.assign(data.authorizationUrl);
+    if (error) setError(error);
   };
 
   return (

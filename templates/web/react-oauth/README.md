@@ -10,8 +10,8 @@ npx seamless-cli init --oauth my-app
 
 ## What it demonstrates
 
-- A focused login screen that lists the auth server's configured OAuth providers and starts the redirect (`useAuth().startOAuthLogin`).
-- An `/oauth/callback` route that completes the login (`useAuth().finishOAuthLogin`) and drops the user into the app.
+- A focused login screen that lists the auth server's configured OAuth providers and starts the redirect with the SDK's `startOAuthSignIn`, which only navigates to an https authorization URL (or http on localhost).
+- An `/oauth/callback` route that removes the code and state from the address bar, completes the login with the SDK's `completeOAuthCallback`, and drops the user at the in-app `returnTo` the auth server sends back (or `/`).
 - An `/enroll-passkey` route the callback sends a user to when the auth server answers with `nextStep: 'enroll_passkey'`, which it does for a provider with `promptPasskeyEnrollment` set (a legacy identity provider the organization is moving off) and a user with no passkey yet.
 - A protected home route that shows the authenticated identity from the session.
 - A protected `/session` route that reads the issued claims, roles, organization context, step-up freshness, and registered passkeys out of `useAuth()`.
@@ -129,8 +129,11 @@ tests. Test files sit next to the code they cover as `*.test.ts` or `*.test.tsx`
 What ships:
 
 - [src/pages/OAuthCallback.test.tsx](src/pages/OAuthCallback.test.tsx): the callback route with the
-  SDK and the router stubbed, covering a successful login and each provider failure that gets its
-  own message. Copy its `vi.mock` setup when you test your own pages.
+  auth server call and the router stubbed, covering a successful login, the cleared address, the
+  `returnTo` destination, and each provider failure that gets its own message. Copy its `vi.mock`
+  setup when you test your own pages.
+- [src/pages/Login.test.tsx](src/pages/Login.test.tsx): starting a provider sign-in, and the
+  refusal to navigate to an authorization URL that is not https.
 - [src/lib/runtimeConfig.test.ts](src/lib/runtimeConfig.test.ts): which source wins when both the
   container injects `window.__SEAMLESS_CONFIG__` and `.env` sets `VITE_API_URL`.
 - [src/lib/api.test.ts](src/lib/api.test.ts): URL joining, the error naming `VITE_API_URL` when the

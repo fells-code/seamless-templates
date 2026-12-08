@@ -22,12 +22,15 @@ the auth server, and can enroll a passkey afterwards. Auth is already wired thro
 - `src/App.tsx`: `<AuthProvider apiHost={API_URL}>` wraps the router. `RequireAuth` (defined there)
   redirects signed-out users to `/login`. Routes: `/login`, `/oauth/callback`, `/enroll-passkey`.
 - `src/pages/Login.tsx`: lists providers with `listOAuthProviders()` and starts the redirect with
-  `startOAuthLogin(...)`, remembering the provider under `OAUTH_PROVIDER_STORAGE_KEY`.
-- `src/pages/OAuthCallback.tsx`: finishes the login with `finishOAuthLogin(...)`, passing the
-  provider id with the `code` and `state` the provider returned, and maps errors with
-  `getOAuthErrorCode`. It follows `nextStep === "enroll_passkey"` to `/enroll-passkey`.
+  `startOAuthSignIn(...)` from `@seamless-auth/client`, given `useAuth()`'s `startOAuthLogin`,
+  `finishOAuthLogin` and `ports.oauthRedirect`. It remembers the provider for the callback and
+  refuses to navigate to an authorization URL that is not https (or http on localhost).
+- `src/pages/OAuthCallback.tsx`: strips `code` and `state` from the address bar, then finishes the
+  login with `completeOAuthCallback(...)` from `@seamless-auth/client`, which maps errors to
+  messages and keeps the server's `returnTo` inside this origin. It follows the `enroll_passkey`
+  outcome to `/enroll-passkey`, carrying `returnTo` in the route state.
 - `src/pages/EnrollPasskey.tsx`: adds a passkey with `useAuthClient().registerPasskey(...)` and
-  `usePasskeySupport()`.
+  `usePasskeySupport()`, then continues to `safeReturnPath(returnTo)`.
 - `useAuth()` from `@seamless-auth/react` is the only source of auth state. The pages use `user`,
   `isAuthenticated`, `loading`, `logout`, `refreshSession` and `logoutAllSessions` (see
   `src/pages/Session.tsx` and `src/components/Navbar.tsx`).
