@@ -1,5 +1,14 @@
 # seamless-templates
 
+## 0.23.1
+
+### Patch Changes
+
+- 4fc8afe: API templates: refuse the example database password (`mypassword`) unless the API runs in development (`NODE_ENV=development` in Express and Fastify, `APP_ENV=development` in Gin, Axum and FastAPI), whether it comes from `DB_PASSWORD` or `DATABASE_URL`. FastAPI refuses `UI_ORIGINS=*`, which Starlette would answer as credentialed CORS for any origin. Fastify's per-request logging and uvicorn's access log are off, because both wrote the full URL, including magic link tokens, and Gin's panic recovery logs the route pattern instead of the request. The nginx web starters log request lines by path only, without the query string or referrer.
+- 7d0df56: The Expo starter is hardened. Its sign-in, sign-up, code, magic link and passkey screens show fixed messages when a request fails instead of the server's error text, which a development build logs with `console.warn`. The signed-in layout shows a spinner until the session is known, so no protected screen renders first. `app.json` and `tools/associations/generate.mjs` no longer claim a universal link or Android app link for a route the app does not have; the passkey associations are unchanged. `EXPO_PUBLIC_API_URL` must now use `https`, with `http` allowed only for `localhost`, loopback, `[::1]`, `10.0.2.2` and private LAN addresses, and any other value stops the app on a screen that says why.
+- b73f0b7: The Next.js starter's conformance read-back route, `/api/verify-capture/<recipient>`, now answers only a request that sends `Authorization: Bearer <SEAMLESS_VERIFY_CAPTURE_TOKEN>`, a token of its own of at least 32 characters, compared in constant time. With `SEAMLESS_VERIFY_CAPTURE=true` it used to hand captured one-time codes and magic links to anyone who could reach it. A missing or wrong token, or a blank or short capture token, gets the same 404 as when the flag is off, so the route does not reveal itself. The README and `AGENTS.md` say so next to `SEAMLESS_VERIFY_CAPTURE`.
+- a7f836c: The React OAuth starter now signs in with the SDK's own OAuth helpers, `startOAuthSignIn` and `completeOAuthCallback` from `@seamless-auth/client` 0.11.0, instead of its hand-written versions. The login screen refuses to navigate to an authorization URL that is not https (or http on localhost). The callback route removes the one-time `code` and `state` from the address bar before finishing the login, so they no longer stay in browser history, and it sends the user to the in-app `returnTo` the auth server returns instead of always to `/`. The passkey enrollment screen continues to that destination too. The starter now lists `@seamless-auth/client` as a direct dependency.
+
 ## 0.23.0
 
 ### Minor Changes
