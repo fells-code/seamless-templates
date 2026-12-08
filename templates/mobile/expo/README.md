@@ -38,6 +38,16 @@ starter mounts the Seamless Auth adapter at `/auth`, so the SDK sends auth reque
 `${EXPO_PUBLIC_API_URL}/auth/...` and app requests to the same origin. Expo inlines
 `EXPO_PUBLIC_*` variables at build time; restart `expo start` after changing `.env`.
 
+The access token travels with every request, so `EXPO_PUBLIC_API_URL` must use `https`. Plain
+`http` is accepted only for local development hosts: `localhost`, `127.0.0.1` (and the rest of
+`127.0.0.0/8`), `[::1]`, `10.0.2.2` for the Android emulator, and private LAN addresses
+(`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) for a physical device on your network. Any
+other value, including a missing one, stops the app on a "Configuration needed" screen that
+says what is wrong (`src/lib/config.ts`).
+
+Sign-in screens show fixed messages when a request fails, never the server's error text. A
+development build logs the underlying error with `console.warn` (`src/auth/errors.ts`).
+
 The companion API needs `@seamless-auth/express` (or `@seamless-auth/fastify`) 0.16 or later: that
 is the version whose `/auth` routes serve bearer transport and whose `requireAuth` accepts the
 access token when it is given `authServerUrl` and `audience`. The API starters in this repository
@@ -48,7 +58,9 @@ already do both.
 Both need nothing beyond the companion API running. The code screen uppercases what you type
 because the auth API's codes are six letters. The magic link screen polls `/magic-link/check`
 until the link has been opened and, on a device other than the one that asked, approved. Then
-the session arrives; no deep link is required.
+the session arrives; no deep link is required, and the app claims no universal links or Android
+app links. If you add a screen that a web URL should open, add the `applinks:` entry, the Android
+`intentFilters` and the matching association file entries together with that route.
 
 ## Passkeys need a domain
 
@@ -145,7 +157,8 @@ app/
 src/
   auth/ports.ts          builds the ports once, at module scope
   auth/identifier.ts     pure helpers (tested)
-  lib/config.ts          EXPO_PUBLIC_API_URL
+  auth/errors.ts         fixed messages for failed requests
+  lib/config.ts          EXPO_PUBLIC_API_URL and its https check (tested)
   ui/                    a few StyleSheet primitives
 tools/associations/      association file generator
 ```

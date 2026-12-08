@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Emits the two association files native passkeys and universal links need,
+// Emits the two association files native passkeys need,
 // plus the Android origin the auth server's ORIGINS list has to carry.
 //
 //   node tools/associations/generate.mjs \
@@ -52,27 +52,16 @@ const colonHex = hex.toUpperCase().match(/.{2}/g).join(":");
 const base64url = Buffer.from(hex, "hex").toString("base64url");
 const androidOrigin = `android:apk-key-hash:${base64url}`;
 
+// Passkeys only. The app claims no universal or app links: magic links finish
+// by polling and OAuth returns through the browser session, so neither needs
+// a web URL to open the app.
 const aasa = {
-  applinks: {
-    details: [
-      {
-        appIDs: [appId],
-        components: [
-          { "/": "/verify-magiclink*" },
-          { "/": "/oauth/callback*" },
-        ],
-      },
-    ],
-  },
   webcredentials: { apps: [appId] },
 };
 
 const assetlinks = [
   {
-    relation: [
-      "delegate_permission/common.handle_all_urls",
-      "delegate_permission/common.get_login_creds",
-    ],
+    relation: ["delegate_permission/common.get_login_creds"],
     target: {
       namespace: "android_app",
       package_name: pkg,

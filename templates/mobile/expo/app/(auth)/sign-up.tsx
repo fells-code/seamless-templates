@@ -2,6 +2,7 @@ import { useAuthClient } from "@seamless-auth/react-native";
 import { Link, useRouter } from "expo-router";
 import React, { useState } from "react";
 
+import { userFacingError } from "@/auth/errors";
 import { isEmailLike } from "@/auth/identifier";
 import { Body, Button, ErrorNote, Field, Screen, Title } from "@/ui";
 
@@ -28,14 +29,21 @@ export default function SignUp() {
     const registered = await client.register({ email: email.trim() });
     if (registered.error) {
       setBusy(false);
-      setError(registered.error.message);
+      setError(
+        userFacingError(
+          "We could not create your account. Try again.",
+          registered.error,
+        ),
+      );
       return;
     }
 
     const sent = await client.requestEmailOtp();
     setBusy(false);
     if (sent.error) {
-      setError(sent.error.message);
+      setError(
+        userFacingError("We could not send a code. Try again.", sent.error),
+      );
       return;
     }
 

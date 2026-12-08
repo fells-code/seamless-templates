@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Platform } from "react-native";
 
+import { userFacingError } from "@/auth/errors";
 import { Body, Button, ErrorNote, Screen, Title } from "@/ui";
 
 /**
@@ -39,7 +40,7 @@ export default function RegisterPasskey() {
       setError(
         detail?.name === "NotAllowedError"
           ? "The passkey prompt was dismissed. Try again or skip for now."
-          : error.message,
+          : userFacingError("We could not create a passkey. Try again.", error),
       );
       return;
     }
